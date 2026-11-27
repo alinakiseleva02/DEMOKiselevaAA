@@ -1,58 +1,72 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.conf import settings
+from django.core.validators import RegexValidator, MinValueValidator
 
-class CustomUser(AbstractUser):
-    fio = models.CharField(max_length=255, verbose_name="ФИО")
-    phone = models.CharField(max_length=20, verbose_name="Номер телефона")
-    birth_date = models.DateField(verbose_name="Дата рождения")
-
-class Application(models.Model):
-    TRANSPORT_CHOICES = [
-            ('boat', 'Катер'),
-            ('liner', 'Круизный лайнер'),
-            ('yacht', 'Яхта'),
-    ]
-
-    PAYMENT_CHOICES = [
-            ('cash', 'Наличные'),
-            ('card', 'Банковская карта'),
-            ('online', 'Онлайн-оплата'),
-    ]
-
-            
-    STATUS_CHOICES = [
-            ('new', 'Новая'),
-            ('in_progress', 'Идет обучение'),
-            ('done', 'Обучение завершено'),
-    ]
-
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        verbose_name="Пользователь"
+class UserWithPhone(AbstractUser):
+    first_name = models.CharField('Имя', max_length=150)
+    last_name = models.CharField('Фамилия', max_length=150)
+    birth_date = models.DateField('Дата рождения') 
+    email = models.EmailField('E-mail', unique=True)
+    phone = models.CharField(
+        "Контактный телефон",
+        max_length=17,
+        validators=[RegexValidator(r"^\+?[0-9]{10,15}$")]
     )
 
-    transport = models.CharField(
-        max_length=20,
-        choices=TRANSPORT_CHOICES,
-        verbose_name="Вид транспорта"
-    )
+    REQUIRED_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'birth_date']
 
-    start_date = models.DateField(verbose_name="Дата старта")
-
-    payment = models.CharField(
-        max_length=20,
-        choices=PAYMENT_CHOICES,
-        verbose_name="Способ оплаты"
+class Service(models.Model):
+    name = models.CharField('Название услуги', max_length=255)
+    price = models.DecimalField(
+        'Цена', 
+        max_digits=10, 
+        decimal_places=2, 
+        validators=[MinValueValidator(0)]
     )
+    image = models.ImageField('Изображение', upload_to='services/', blank=True, null=True)
+    duration = models.CharField('Длительность', max_length=50)
 
-    status = models.CharField(
-        max_length=20,
-        choices=STATUS_CHOICES,
-        default='new',
-        verbose_name="Статус"
-    )
-    
+    class Meta:
+        verbose_name = 'Услуга'
+        verbose_name_plural = 'Услуги'
+
     def __str__(self):
-        return self.user.fio
+        return f"{self.name} @ {self.price}"
+
+class Request(models.Model):
+    STATUS_CHOICES = [
+        (0, 'Новая'),
+        (1, 'Идет обучение'),
+        (2, 'Обучение завершено'),
+    ]
+    PAYMENT_CHOICES = [
+        ('card', 'Картой онлайн'),
+        ('cash', 'Наличными в офисе'),
+    ]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, verbose_name='Пользователь')
+    service = models.ForeignKey(Service, on_delete=models.CASCADE, verbose_name='Услуга')
+    start_date = models.DateField('Дата старта занятий')
+    payment_method = models.CharField('Способ оплаты', max_length=10, choices=PAYMENT_CHOICES, default='card')
+    status = models.IntegerField('Статус заявки', choices=STATUS_CHOICES, default=0)
+    created_at = models.DateTimeField("Дата создания", auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Заявка'
+        verbose_name_plural = 'Заявки'
+        
+    def __str__(self):
+        return f"Заявка #{self.id} - {self.user.username}"
+
+class Review(models.Model):
+    request = models.OneToOneField(Request, on_delete=models.CASCADE, verbose_name='Заявка')
+    text = models.TextField('Текст отзыва')
+    created_at = models.DateTimeField('Дата отзыва', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Отзыв'
+        verbose_name_plural = 'Отзывы'
+
+    def __str__(self):
+        return f"Отзыв к заявке #{self.request.id}"

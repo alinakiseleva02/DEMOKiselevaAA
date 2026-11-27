@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Личный кабинет{% endblock %}
+
+{% block main_content %}
+    <h2>Личный кабинет: {{ user.username }}</h2>
+    
+    <div class="slider">
+        <div class="slides" id="slideBoxAccount">
+            <img src="{% static 'img/slide1.jpg' %}" alt="Слайд 1">
+            <img src="{% static 'img/slide2.jpg' %}" alt="Слайд 2">
+            <img src="{% static 'img/slide3.jpg' %}" alt="Слайд 3">
+            <img src="{% static 'img/slide4.jpg' %}" alt="Слайд 4">
+        </div>
+        <button class="slider-btn prev" onclick="moveSlideAccount(-1)">&#10094;</button>
+        <button class="slider-btn next" onclick="moveSlideAccount(1)">&#10095;</button>
+    </div>
+
+    <a href="{% url 'create_request' %}" class="btn">Создать заявку</a>
+    
+    <h3 style="margin-top: 20px;">Ваши заявки:</h3>
+
+    {% if requests %}
+        {% for request in requests %}
+            <div class="card">
+                <p><strong>Курс:</strong> {{ request.service.name }}</p>
+                <p><strong>Статус:</strong> {{ request.get_status_display }}</p>
+                <p><strong>Дата старта:</strong> {{ request.start_date|date:"d.m.Y" }}</p>
+                <p><strong>Оплата:</strong> {{ request.get_payment_method_display }}</p>
+                
+                {% if request.status == 2 %}
+                    {% if request.review %}
+                        <p style="color: #28A745;"><strong>Ваш отзыв:</strong> {{ request.review.text }}</p>
+                    {% else %}
+                        <form method="post" style="margin-top: 10px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="request_id" value="{{ request.id }}">
+                            <textarea name="text" placeholder="Оставьте отзыв о курсе..." required></textarea>
+                            <button type="submit" class="btn">Отправить отзыв</button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>Заявок нет</p>
+    {% endif %}
+
+    <script>
+        let currentIndexAcc = 0;
+        const slidesAcc = document.getElementById('slideBoxAccount');
+        const totalSlidesAcc = 4;
+
+        function moveSlideAccount(direction) {
+            currentIndexAcc = (currentIndexAcc + direction + totalSlidesAcc) % totalSlidesAcc;
+            slidesAcc.style.transform = `translateX(-${currentIndexAcc * 25}%)`;
+        }
+
+        setInterval(() => {
+            moveSlideAccount(1);
+        }, 3000);
+    </script>
+{% endblock %}

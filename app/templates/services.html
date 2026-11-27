@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block main_content %}
+<div class="slider">
+    <div class="slides" id="slideBox">
+        <img src="{% static 'img/slide1.jpg' %}" alt="Слайд 1">
+        <img src="{% static 'img/slide2.jpg' %}" alt="Слайд 2">
+        <img src="{% static 'img/slide3.jpg' %}" alt="Слайд 3">
+        <img src="{% static 'img/slide4.jpg' %}" alt="Слайд 4">
+    </div>
+    <button class="slider-btn prev" onclick="moveSlide(-1)">&#10094;</button>
+    <button class="slider-btn next" onclick="moveSlide(1)">&#10095;</button>
+</div>
+
+<script>
+    let currentIndex = 0;
+    const slides = document.getElementById('slideBox');
+    const totalSlides = 4;
+
+    function moveSlide(direction) {
+        currentIndex = (currentIndex + direction + totalSlides) % totalSlides;
+        slides.style.transform = `translateX(-${currentIndex * 25}%)`;
+    }
+
+    setInterval(() => {
+        moveSlide(1);
+    }, 3000);
+</script>
+
+    <h1>Наши курсы</h1>
+    
+    {% for service in services %}
+        <div class="card">
+            {% if service.image %}
+                <img src="{{ service.image.url }}" alt="{{ service.name }}">
+            {% endif %}
+            <h3>{{ service.name }}</h3>
+            <p>Цена: <strong>{{ service.price }} ₽</strong></p>
+            <p>Длительность: {{ service.duration }}</p>
+            <a href="{% url 'create_request' %}?service={{ service.id }}" class="btn">Записаться</a>
+        </div>
+    {% empty %}
+        <p>Курсов пока нет.</p>
+    {% endfor %}
+
+    {% if is_paginated %}
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}">Назад</a>
+            {% endif %}
+            <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}">Вперед</a>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

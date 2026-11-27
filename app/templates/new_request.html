@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Новая заявка{% endblock %}
+
+{% block main_content %}
+    <h2>Новая заявка</h2>
+    
+    <form method="post">
+        {% csrf_token %}
+        
+        {% for field in form %}
+            <div class="form-group">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.errors %}
+                    <div class="error-msg" style="color: red; font-size: 14px;">
+                        {{ field.errors.0 }}
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+        
+        <button type="submit" class="btn">Отправить заявку</button>
+    </form>
+{% endblock %}

@@ -10,8 +10,12 @@ class UserWithPhone(AbstractUser):
     email = models.EmailField('E-mail', unique=True)
     phone = models.CharField(
         "Контактный телефон",
-        max_length=17,
-        validators=[RegexValidator(r"^\+?[0-9]{10,15}$")]
+        max_length=20, 
+        validators=[
+            RegexValidator(
+                r'^(\+7|8)\s?\(\d{3}\)\s?\d{3}-\d{2}-\d{2}$',
+            )
+        ]
     )
 
     REQUIRED_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'birth_date']
